@@ -273,8 +273,8 @@ void main() {
           published: DateTime.now().subtract(Duration(minutes: minutesAgo)),
         );
     final alerts = NewsAlerts.instance;
-    // First check only remembers what is already there.
-    expect(await alerts.notifyNew(prefs, [story('a', 30)]), isEmpty);
+    // First check announces only the latest story and remembers the rest.
+    expect((await alerts.notifyNew(prefs, [story('z', 90), story('a', 30)])).map((a) => a.link), ['https://example.com/a']);
     final fresh = await alerts.notifyNew(prefs, [story('a', 30), story('b', 5), story('c', 1)]);
     expect(fresh.map((a) => a.link), ['https://example.com/c', 'https://example.com/b']);
     // Already announced: not again.

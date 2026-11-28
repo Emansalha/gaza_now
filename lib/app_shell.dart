@@ -44,7 +44,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     NewsAlerts.instance.tapped.addListener(_openTapped);
     // New stories arrive on their own while the app is open.
-    _autoRefresh = Timer.periodic(const Duration(minutes: 5), (_) => _news?.refresh());
+    _autoRefresh = Timer.periodic(const Duration(minutes: 2), (_) => _news?.refresh());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _openTapped();
@@ -59,7 +59,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     if (!identical(repo, _news)) {
       _news?.removeListener(_onNews);
       _news = repo..addListener(_onNews);
-      _seenUpdate = repo.lastUpdated;
+      // News may have finished loading during the splash: check it right away.
+      _seenUpdate = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _onNews();
+      });
     }
   }
 
@@ -324,7 +328,7 @@ class MorePage extends StatelessWidget {
           const Divider(height: 1),
           _Tile(Icons.privacy_tip_outlined, 'سياسة الخصوصية', 'كيف نتعامل مع بياناتك والإعلانات', () => push(const PrivacyPage())),
           const Divider(height: 1),
-          _Tile(Icons.info_outline, 'حول التطبيق', 'الإصدار 1.9.1', () {
+          _Tile(Icons.info_outline, 'حول التطبيق', 'الإصدار 1.9.2', () {
             showAboutDialog(
               context: context,
               applicationName: 'غزة الآن',

@@ -193,13 +193,17 @@ class NewsAlerts {
     if (items.isEmpty) return const [];
     final seenList = prefs.getStringList(kSeen);
     final sorted = [...items]..sort((a, b) => b.published.compareTo(a.published));
+    final now = DateTime.now();
     if (seenList == null) {
-      // First run: everything already in the app counts as seen.
+      // First run: the rest counts as seen, but the latest story is announced
+      // right away so the reader sees alerts work without pressing anything.
       await prefs.setStringList(kSeen, sorted.take(600).map((a) => a.link).toList());
-      return const [];
+      final first = sorted.where((a) => now.difference(a.published) < const Duration(hours: 6)).take(1).toList();
+      if (first.isEmpty || !(prefs.getBool(kOn) ?? true)) return const [];
+      if (post && supported) await _post(first, quiet: quiet);
+      return first;
     }
     final seen = seenList.toSet();
-    final now = DateTime.now();
     final fresh = sorted
         .where((a) => !seen.contains(a.link) && now.difference(a.published) < const Duration(hours: 6))
         .toList();
