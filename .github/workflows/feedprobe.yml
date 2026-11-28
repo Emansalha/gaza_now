@@ -1,0 +1,13 @@
+name: Feed probe
+on:
+  push:
+    branches: [feedprobe]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/probe_feeds.py | tee /tmp/probe.txt
+      - run: |
+          mkdir /tmp/o && cp /tmp/probe.txt /tmp/o/ && cd /tmp/o && git init -q -b probeout && git add . && git -c user.name=bot -c user.email=b@x commit -qm p
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" probeout
