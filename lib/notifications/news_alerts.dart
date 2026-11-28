@@ -33,7 +33,7 @@ void newsAlertsDispatcher() {
 /// Notifications for stories that just arrived.
 ///
 /// - In the background: a system notification per new story (newest 3, grouped).
-/// - While the app is open: the app shows its own banner instead (see AppShell).
+/// - While the app is open too, so every new story rings once.
 /// - Tapping a notification opens that story.
 class NewsAlerts {
   NewsAlerts._();
@@ -47,7 +47,9 @@ class NewsAlerts {
   static const kSeen = 'alerts_seen_v1';
   static const kAsked = 'alerts_permission_asked_v1';
   static const _task = 'gaza-now-news-check';
-  static const _channelId = 'gaza_news';
+  // Android fixes a channel's sound when it is created, so the tone needs its own channel.
+  static const _channelId = 'gaza_news_alert';
+  static const _oldChannelId = 'gaza_news';
   static const _group = 'ps.gazanow.app.NEWS';
 
   final _plugin = FlutterLocalNotificationsPlugin();
@@ -171,28 +173,56 @@ class NewsAlerts {
     return wanted;
   }
 
+  AndroidNotificationDetails _details({
+    String? title,
+    StyleInformation? style,
+    bool summary = false,
+    DateTime? when,
+  }) =>
+      AndroidNotificationDetails(
+        _channelId,
+        'الأخبار الجديدة',
+        channelDescription: 'إشعار بنغمة قصيرة عند وصول خبر جديد',
+        importance: Importance.max,
+        priority: Priority.max,
+        playSound: true,
+        sound: const RawResourceAndroidNotificationSound('news_alert'),
+        enableVibration: true,
+        enableLights: true,
+        ledColor: const Color(0xFFD32F2F),
+        ledOnMs: 600,
+        ledOffMs: 1800,
+        visibility: NotificationVisibility.public,
+        category: AndroidNotificationCategory.message,
+        ticker: title,
+        color: const Color(0xFFD32F2F),
+        groupKey: _group,
+        setAsGroupSummary: summary,
+        // The group summary stays silent so a batch rings once.
+        groupAlertBehavior: GroupAlertBehavior.children,
+        when: when?.millisecondsSinceEpoch,
+        showWhen: true,
+        styleInformation: style,
+      );
+
   Future<void> _post(List<Article> stories) async {
     await _initPlugin();
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    try {
+      await android?.deleteNotificationChannel(channelId: _oldChannelId);
+    } catch (_) {}
     final top = stories.take(3).toList();
     for (final a in top.reversed) {
-      final breaking = a.isBreaking || a.isGaza;
+      final red = a.isBreaking || a.isGaza;
       await _plugin.show(
         id: a.link.hashCode & 0x7fffffff,
-        title: '${breaking ? '🔴 ' : ''}${a.sourceName}',
+        title: '${red ? '🔴 ' : ''}${a.sourceName}',
         body: a.title,
         notificationDetails: NotificationDetails(
-          android: AndroidNotificationDetails(
-            _channelId,
-            'الأخبار الجديدة',
-            channelDescription: 'إشعار عند وصول خبر جديد',
-            importance: Importance.high,
-            priority: Priority.high,
-            category: AndroidNotificationCategory.message,
-            color: const Color(0xFFD32F2F),
-            groupKey: _group,
-            when: a.published.millisecondsSinceEpoch,
-            showWhen: true,
-            styleInformation: BigTextStyleInformation(a.title, contentTitle: a.sourceName),
+          android: _details(
+            title: a.title,
+            when: a.published,
+            style: BigTextStyleInformation(a.title, contentTitle: a.sourceName),
           ),
         ),
         payload: jsonEncode(a.toJson()),
@@ -204,16 +234,9 @@ class NewsAlerts {
         title: 'غزة الآن',
         body: '${stories.length} أخبار جديدة',
         notificationDetails: NotificationDetails(
-          android: AndroidNotificationDetails(
-            _channelId,
-            'الأخبار الجديدة',
-            channelDescription: 'إشعار عند وصول خبر جديد',
-            importance: Importance.high,
-            priority: Priority.high,
-            color: const Color(0xFFD32F2F),
-            groupKey: _group,
-            setAsGroupSummary: true,
-            styleInformation: InboxStyleInformation(
+          android: _details(
+            summary: true,
+            style: InboxStyleInformation(
               top.map((a) => a.title).toList(),
               summaryText: '${stories.length} أخبار جديدة',
             ),
