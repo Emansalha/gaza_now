@@ -1,7 +1,7 @@
 name: gaza_now
 description: Gaza Now - Arabic-first news app for the Gaza Strip.
 publish_to: "none"
-version: 1.9.0+18
+version: 1.9.1+19
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
@@ -24,6 +24,7 @@ dependencies:
   # Notifications for new stories, checked in the background every ~15 minutes.
   flutter_local_notifications: ">=20.1.0 <21.0.0"
   workmanager: ^0.10.9
+  android_intent_plus: ^6.1.0
   # Real map (OpenStreetMap) with place search.
   flutter_map: ">=8.2.0 <8.4.0"
   latlong2: ">=0.9.1 <0.11.0"

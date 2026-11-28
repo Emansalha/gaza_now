@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:ui' show DartPluginRegistrant;
 
+import 'package:android_intent_plus/android_intent.dart';
+import 'package:android_intent_plus/flag.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -72,6 +74,45 @@ class NewsAlerts {
       onDidReceiveNotificationResponse: (r) => _openPayload(r.payload),
     );
     _pluginReady = true;
+    // Create the channel up front so its settings page exists.
+    try {
+      final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+      await android?.createNotificationChannel(const AndroidNotificationChannel(
+        _channelId,
+        'الأخبار الجديدة',
+        description: 'إشعار بنغمة قصيرة عند وصول خبر جديد',
+        importance: Importance.max,
+        sound: RawResourceAndroidNotificationSound('news_alert'),
+        enableLights: true,
+        ledColor: Color(0xFFD32F2F),
+      ));
+      await android?.deleteNotificationChannel(channelId: _oldChannelId);
+    } catch (_) {}
+  }
+
+  /// Opens Android's settings for the news channel, where "pop on screen" /
+  /// "floating notifications" and the sound can be switched on.
+  Future<void> openSettings() async {
+    if (!supported) return;
+    await _initPlugin();
+    try {
+      await const AndroidIntent(
+        action: 'android.settings.CHANNEL_NOTIFICATION_SETTINGS',
+        arguments: {
+          'android.provider.extra.APP_PACKAGE': 'ps.gazanow.app',
+          'android.provider.extra.CHANNEL_ID': _channelId,
+        },
+        flags: [Flag.FLAG_ACTIVITY_NEW_TASK],
+      ).launch();
+    } catch (_) {
+      try {
+        await const AndroidIntent(
+          action: 'android.settings.APP_NOTIFICATION_SETTINGS',
+          arguments: {'android.provider.extra.APP_PACKAGE': 'ps.gazanow.app'},
+          flags: [Flag.FLAG_ACTIVITY_NEW_TASK],
+        ).launch();
+      } catch (_) {}
+    }
   }
 
   /// Called once at start-up (after runApp).
@@ -148,7 +189,7 @@ class NewsAlerts {
 
   /// Finds stories not seen before. Posts system notifications when [post] is
   /// true (background); always returns the new stories, newest first.
-  Future<List<Article>> notifyNew(SharedPreferences prefs, List<Article> items, {bool post = false}) async {
+  Future<List<Article>> notifyNew(SharedPreferences prefs, List<Article> items, {bool post = false, bool quiet = false}) async {
     if (items.isEmpty) return const [];
     final seenList = prefs.getStringList(kSeen);
     final sorted = [...items]..sort((a, b) => b.published.compareTo(a.published));
@@ -169,7 +210,7 @@ class NewsAlerts {
     final gaza = prefs.getBool(kGazaOnly) ?? false;
     final wanted = gaza ? fresh.where((a) => a.isGaza).toList() : fresh;
     if (wanted.isEmpty || !onSetting) return wanted;
-    if (post && supported) await _post(wanted);
+    if (post && supported) await _post(wanted, quiet: quiet);
     return wanted;
   }
 
@@ -177,6 +218,7 @@ class NewsAlerts {
     String? title,
     StyleInformation? style,
     bool summary = false,
+    bool quiet = false,
     DateTime? when,
   }) =>
       AndroidNotificationDetails(
@@ -200,17 +242,15 @@ class NewsAlerts {
         setAsGroupSummary: summary,
         // The group summary stays silent so a batch rings once.
         groupAlertBehavior: GroupAlertBehavior.children,
+        // While the app is open its own banner rings; the shade copy stays quiet.
+        silent: quiet,
         when: when?.millisecondsSinceEpoch,
         showWhen: true,
         styleInformation: style,
       );
 
-  Future<void> _post(List<Article> stories) async {
+  Future<void> _post(List<Article> stories, {bool quiet = false}) async {
     await _initPlugin();
-    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    try {
-      await android?.deleteNotificationChannel(channelId: _oldChannelId);
-    } catch (_) {}
     final top = stories.take(3).toList();
     for (final a in top.reversed) {
       final red = a.isBreaking || a.isGaza;
@@ -220,6 +260,7 @@ class NewsAlerts {
         body: a.title,
         notificationDetails: NotificationDetails(
           android: _details(
+            quiet: quiet,
             title: a.title,
             when: a.published,
             style: BigTextStyleInformation(a.title, contentTitle: a.sourceName),
@@ -235,6 +276,7 @@ class NewsAlerts {
         body: '${stories.length} أخبار جديدة',
         notificationDetails: NotificationDetails(
           android: _details(
+            quiet: quiet,
             summary: true,
             style: InboxStyleInformation(
               top.map((a) => a.title).toList(),

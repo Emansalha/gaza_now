@@ -7,6 +7,7 @@ import 'channel/channel_page.dart';
 import 'channel/channel_repository.dart';
 import 'news/news_models.dart';
 import 'news/news_repository.dart';
+import 'notifications/alert_banner.dart';
 import 'notifications/news_alerts.dart';
 import 'pages/home_page.dart';
 import 'pages/list_pages.dart';
@@ -34,6 +35,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   NewsRepository? _news;
   DateTime? _seenUpdate;
   Timer? _autoRefresh, _askLater;
+  AppLifecycleState _life = AppLifecycleState.resumed;
 
   @override
   void initState() {
@@ -63,6 +65,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    _life = state;
     if (state == AppLifecycleState.resumed) _news?.refresh();
   }
 
@@ -83,7 +86,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final repo = _news;
     if (repo == null || repo.loading || repo.lastUpdated == _seenUpdate) return;
     _seenUpdate = repo.lastUpdated;
-    await NewsAlerts.instance.notifyNew(repo.prefs, repo.all, post: true);
+    final open = _life == AppLifecycleState.resumed;
+    // Open: our own banner + tone (always visible); the shade copy stays quiet.
+    // In the background: a normal Android notification with the tone.
+    final fresh = await NewsAlerts.instance.notifyNew(repo.prefs, repo.all, post: true, quiet: open);
+    if (open && fresh.isNotEmpty && mounted && NewsAlerts.instance.on.value) {
+      showNewsBanner(context, fresh.first, count: fresh.length);
+    }
   }
 
   /// A notification was tapped: open its story.
@@ -297,20 +306,25 @@ class MorePage extends StatelessWidget {
               messenger.showSnackBar(const SnackBar(content: Text('لا توجد أخبار بعد، حدّث الأخبار أولاً')));
               return;
             }
+            if (context.mounted) showNewsBanner(context, news.first);
             final ok = await NewsAlerts.instance.sendTest(news.first);
             messenger.showSnackBar(SnackBar(
+              duration: const Duration(seconds: 10),
               content: Text(ok
-                  ? 'تم إرسال الإشعار، اسحب شريط الإشعارات للأسفل'
-                  : 'الإشعارات مقفلة: افتح إعدادات الجوال ← التطبيقات ← غزة الآن ← الإشعارات وفعّلها'),
+                  ? 'تم الإرسال. إذا ما طلع الإشعار فوق الشاشة، اضغط "تفعيل" وشغّل الظهور على الشاشة'
+                  : 'الإشعارات مقفلة للتطبيق، اضغط "تفعيل" وشغّلها'),
+              action: SnackBarAction(label: 'تفعيل', onPressed: NewsAlerts.instance.openSettings),
             ));
           }),
+          _Tile(Icons.open_in_new, 'إظهار الإشعارات فوق الشاشة',
+              'افتح إعدادات الإشعار وشغّل "الظهور على الشاشة" والصوت', NewsAlerts.instance.openSettings),
           const Divider(height: 1),
           _Tile(Icons.refresh, 'تحديث الأخبار الآن', repo.lastUpdated == null ? '' : 'آخر تحديث ${timeAgo(repo.lastUpdated!)}',
               repo.refresh),
           const Divider(height: 1),
           _Tile(Icons.privacy_tip_outlined, 'سياسة الخصوصية', 'كيف نتعامل مع بياناتك والإعلانات', () => push(const PrivacyPage())),
           const Divider(height: 1),
-          _Tile(Icons.info_outline, 'حول التطبيق', 'الإصدار 1.9.0', () {
+          _Tile(Icons.info_outline, 'حول التطبيق', 'الإصدار 1.9.1', () {
             showAboutDialog(
               context: context,
               applicationName: 'غزة الآن',
