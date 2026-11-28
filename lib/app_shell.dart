@@ -44,7 +44,14 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     NewsAlerts.instance.tapped.addListener(_openTapped);
     // New stories arrive on their own while the app is open.
-    _autoRefresh = Timer.periodic(const Duration(minutes: 2), (_) => _news?.refresh());
+    // Every minute: the Gaza outlets; every third minute: all sources.
+    _autoRefresh = Timer.periodic(const Duration(minutes: 1), (t) {
+      if (t.tick % 3 == 0) {
+        _news?.refresh();
+      } else {
+        _news?.refreshQuick();
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       _openTapped();
@@ -328,7 +335,7 @@ class MorePage extends StatelessWidget {
           const Divider(height: 1),
           _Tile(Icons.privacy_tip_outlined, 'سياسة الخصوصية', 'كيف نتعامل مع بياناتك والإعلانات', () => push(const PrivacyPage())),
           const Divider(height: 1),
-          _Tile(Icons.info_outline, 'حول التطبيق', 'الإصدار 1.9.2', () {
+          _Tile(Icons.info_outline, 'حول التطبيق', 'الإصدار 2.0.0', () {
             showAboutDialog(
               context: context,
               applicationName: 'غزة الآن',

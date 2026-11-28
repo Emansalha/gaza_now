@@ -23,6 +23,13 @@ from datetime import datetime, timezone
 UA = "Mozilla/5.0 (Linux; Android 14) GazaNow-API/1.0"
 
 SOURCES = [
+    ("safa", "وكالة صفا", "https://safa.ps/rss"),
+    ("felesteen", "فلسطين أون لاين", "https://felesteen.news/rss"),
+    ("qudsn", "شبكة قدس", "https://qudsn.co/rss"),
+    ("alresalah", "الرسالة نت", "https://alresalah.news/rss"),
+    ("amad", "أمد للإعلام", "https://www.amad.ps/ar/rss"),
+    ("ultrapal", "ألترا فلسطين", "https://ultrapal.ultrasawt.com/rss.xml"),
+    ("palinfo", "المركز الفلسطيني للإعلام", "https://palinfo.com/feed/"),
     ("aljazeera", "الجزيرة نت", "https://www.aljazeera.net/aljazeerarss/a7c186be-1baa-4bd4-9d80-a84db769f779/73d0e1b4-532f-45ef-b135-bfdff8b8cab9"),
     ("arab48", "عرب 48", "https://www.arab48.com/rss"),
     ("alquds", "القدس العربي", "https://www.alquds.co.uk/feed/"),
@@ -36,7 +43,9 @@ SOURCES = [
 ]
 
 GAZA = ["غزة", "غزّة", "فلسطين", "الفلسطيني", "فلسطيني", "رفح", "خان يونس", "خانيونس", "دير البلح",
-        "جباليا", "النصيرات", "بيت لاهيا", "بيت حانون", "الأونروا", "الضفة الغربية", "القدس", "المغازي", "البريج"]
+        "جباليا", "النصيرات", "بيت لاهيا", "بيت حانون", "الأونروا", "الضفة", "القدس", "المغازي", "البريج",
+        "المواصي", "الشجاعية", "تل الهوى", "الزوايدة", "كرم أبو سالم", "الاحتلال", "الأسرى", "نابلس", "جنين",
+        "الخليل", "رام الله", "طولكرم", "المستوطنين", "مستوطنون"]
 
 
 def get(url, timeout=20):

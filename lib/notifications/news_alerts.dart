@@ -60,7 +60,7 @@ class NewsAlerts {
 
   /// Settings shown in "More".
   final on = ValueNotifier<bool>(true);
-  final gazaOnly = ValueNotifier<bool>(false);
+  final gazaOnly = ValueNotifier<bool>(true);
 
   /// A story the reader tapped in a notification, waiting to be opened.
   final tapped = ValueNotifier<Article?>(null);
@@ -119,7 +119,7 @@ class NewsAlerts {
   Future<void> init(SharedPreferences prefs) async {
     _prefs = prefs;
     on.value = prefs.getBool(kOn) ?? true;
-    gazaOnly.value = prefs.getBool(kGazaOnly) ?? false;
+    gazaOnly.value = prefs.getBool(kGazaOnly) ?? true;
     if (!supported) return;
     try {
       await _initPlugin();
@@ -211,7 +211,7 @@ class NewsAlerts {
     await prefs.setStringList(kSeen, [...allNew, ...seenList].take(600).toList());
 
     final onSetting = prefs.getBool(kOn) ?? true;
-    final gaza = prefs.getBool(kGazaOnly) ?? false;
+    final gaza = prefs.getBool(kGazaOnly) ?? true;
     final wanted = gaza ? fresh.where((a) => a.isGaza).toList() : fresh;
     if (wanted.isEmpty || !onSetting) return wanted;
     if (post && supported) await _post(wanted, quiet: quiet);

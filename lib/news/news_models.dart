@@ -14,8 +14,65 @@ class NewsSource {
   });
 }
 
-/// Feeds verified to return Arabic RSS (checked 26 Nov 2026).
+/// Feeds verified to return Arabic RSS (checked 28 Nov 2026).
+/// Local Palestinian outlets come first: they report from inside Gaza, minute by minute.
 const newsSources = <NewsSource>[
+  NewsSource(
+    id: 'safa',
+    name: 'وكالة صفا',
+    feedUrl: 'https://safa.ps/rss',
+    homepage: 'https://safa.ps',
+    description: 'وكالة الصحافة الفلسطينية، مقرها غزة، أخبار عاجلة على مدار الساعة.',
+    color: Color(0xFF0D7A3E),
+  ),
+  NewsSource(
+    id: 'felesteen',
+    name: 'فلسطين أون لاين',
+    feedUrl: 'https://felesteen.news/rss',
+    homepage: 'https://felesteen.news',
+    description: 'موقع صحيفة فلسطين، مقرها غزة، أخبار محلية وخدمية للقطاع.',
+    color: Color(0xFF1F5FA8),
+  ),
+  NewsSource(
+    id: 'qudsn',
+    name: 'شبكة قدس',
+    feedUrl: 'https://qudsn.co/rss',
+    homepage: 'https://qudsn.co',
+    description: 'شبكة إخبارية فلسطينية بمراسلين في غزة والضفة والقدس.',
+    color: Color(0xFFB8860B),
+  ),
+  NewsSource(
+    id: 'alresalah',
+    name: 'الرسالة نت',
+    feedUrl: 'https://alresalah.news/rss',
+    homepage: 'https://alresalah.news',
+    description: 'موقع إخباري فلسطيني مقره غزة.',
+    color: Color(0xFF6D2E8C),
+  ),
+  NewsSource(
+    id: 'amad',
+    name: 'أمد للإعلام',
+    feedUrl: 'https://www.amad.ps/ar/rss',
+    homepage: 'https://www.amad.ps',
+    description: 'موقع إخباري فلسطيني مقره غزة.',
+    color: Color(0xFFC0392B),
+  ),
+  NewsSource(
+    id: 'ultrapal',
+    name: 'ألترا فلسطين',
+    feedUrl: 'https://ultrapal.ultrasawt.com/rss.xml',
+    homepage: 'https://ultrapal.ultrasawt.com',
+    description: 'موقع فلسطيني للأخبار والتقارير المعمقة عن الحياة في غزة والضفة.',
+    color: Color(0xFF2C3E50),
+  ),
+  NewsSource(
+    id: 'palinfo',
+    name: 'المركز الفلسطيني للإعلام',
+    feedUrl: 'https://palinfo.com/feed/',
+    homepage: 'https://palinfo.com',
+    description: 'موقع إخباري فلسطيني يغطي غزة والضفة والقدس.',
+    color: Color(0xFF117A65),
+  ),
   NewsSource(
     id: 'aljazeera',
     name: 'الجزيرة نت',
@@ -116,7 +173,9 @@ NewsSource sourceById(String id) => id == 'api'
 /// Words that mark a story as about Gaza / Palestine.
 const gazaKeywords = [
   'غزة', 'غزّة', 'فلسطين', 'الفلسطيني', 'فلسطيني', 'رفح', 'خان يونس', 'خانيونس', 'دير البلح',
-  'جباليا', 'النصيرات', 'بيت لاهيا', 'بيت حانون', 'الأونروا', 'الضفة الغربية', 'القدس', 'المغازي', 'البريج',
+  'جباليا', 'النصيرات', 'بيت لاهيا', 'بيت حانون', 'الأونروا', 'الضفة', 'القدس', 'المغازي', 'البريج',
+  'المواصي', 'الشجاعية', 'تل الهوى', 'الزوايدة', 'كرم أبو سالم', 'الاحتلال', 'الأسرى', 'نابلس', 'جنين',
+  'الخليل', 'رام الله', 'طولكرم', 'المستوطنين', 'مستوطنون',
 ];
 
 /// Governorates of the Gaza Strip and the place names that point to each.

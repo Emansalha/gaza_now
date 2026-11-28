@@ -22,6 +22,10 @@ class NewsRepository extends ChangeNotifier {
   static const _kCache = 'news_cache_v1';
   static const _kSaved = 'news_saved_v1';
   static const _kEnabled = 'news_sources_enabled_v1';
+  static const _kKnown = 'news_sources_known_v1';
+
+  /// Outlets inside Gaza that publish minute by minute: checked every minute.
+  static const localSourceIds = {'safa', 'felesteen', 'qudsn', 'alresalah', 'amad', 'ultrapal', 'palinfo'};
   static const _kOg = 'news_og_v1';
   static const _headers = {'User-Agent': 'Mozilla/5.0 (Linux; Android 14) GazaNow/1.2'};
 
@@ -94,9 +98,34 @@ class NewsRepository extends ChangeNotifier {
     }
   }
 
-  Future<({List<Article> articles, Set<String> failed})> _fetchAllRss() async {
+  /// Fast check of the local Gaza outlets only (every minute while the app is
+  /// open). New stories are added to the top; nothing else changes.
+  Future<void> refreshQuick() async {
+    if (loading || kIsWeb) return;
+    final sources = newsSources.where((s) => localSourceIds.contains(s.id) && enabledSources.contains(s.id)).toList();
+    if (sources.isEmpty) return;
+    final r = await _fetchAllRss(sources);
+    if (loading || r.articles.isEmpty) return;
+    final now = DateTime.now();
+    final byLink = <String, Article>{for (final a in _items) a.link: a};
+    var added = false;
+    for (var a in r.articles) {
+      if (a.published.isAfter(now)) a = a.copyWith(published: now);
+      final old = byLink[a.link];
+      if (old == null) added = true;
+      byLink[a.link] = a.imageUrl == null && old?.imageUrl != null ? a.copyWith(imageUrl: old!.imageUrl) : a;
+    }
+    if (!added) return;
+    _items = byLink.values.toList()..sort((a, b) => b.published.compareTo(a.published));
+    if (_items.length > 500) _items = _items.sublist(0, 500);
+    lastUpdated = now;
+    _persistCache();
+    notifyListeners();
+  }
+
+  Future<({List<Article> articles, Set<String> failed})> _fetchAllRss([List<NewsSource>? only]) async {
     final failed = <String>{};
-    final results = await Future.wait(newsSources.map((s) async {
+    final results = await Future.wait((only ?? newsSources).map((s) async {
       try {
         final r = await _client.get(Uri.parse(s.feedUrl), headers: _headers).timeout(const Duration(seconds: 15));
         if (r.statusCode != 200) throw Exception('HTTP ${r.statusCode}');
@@ -248,6 +277,15 @@ class NewsRepository extends ChangeNotifier {
     enabledSources = (prefs.getStringList(_kEnabled) ?? availableSources.map((s) => s.id).toList()).toSet();
     // Stories the server pulled from NewsData.io arrive with sourceId "api".
     if (prefs.getStringList(_kEnabled) == null) enabledSources.add(apiSource.id);
+    // Sources added by an app update start switched on.
+    const before = {'aljazeera', 'arab48', 'alquds', 'un', 'bbc', 'france24', 'aa', 'skynews', 'cnn', 'dw', 'api'};
+    final known = prefs.getStringList(_kKnown)?.toSet() ?? before;
+    final added = availableSources.map((s) => s.id).where((id) => !known.contains(id)).toList();
+    if (added.isNotEmpty && prefs.getStringList(_kEnabled) != null) {
+      enabledSources.addAll(added);
+      prefs.setStringList(_kEnabled, enabledSources.toList());
+    }
+    prefs.setStringList(_kKnown, {...known, ...availableSources.map((s) => s.id)}.toList());
     _items = _decodeList(prefs.getString(_kCache));
     for (final a in _decodeList(prefs.getString(_kSaved))) {
       _saved[a.link] = a;

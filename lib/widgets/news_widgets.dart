@@ -263,6 +263,8 @@ class FeaturedCard extends StatelessWidget {
               Flexible(child: SourceBadge.of(article)),
               const SizedBox(width: 8),
               Text('• ${timeAgo(article.published)}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+              const SizedBox(width: 6),
+              NewBadge(article),
               const Spacer(),
               _SaveButton(article),
             ]),
@@ -306,6 +308,7 @@ class CompactCard extends StatelessWidget {
                   Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                     SourceBadge.of(article),
                     Text(timeAgo(article.published), style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                    NewBadge(article),
                   ]),
                 ]),
               ),
@@ -623,4 +626,22 @@ class FeedEnd extends StatelessWidget {
           ]),
         ]),
       );
+}
+
+
+/// Red "جديد" tag on stories published in the last 15 minutes.
+class NewBadge extends StatelessWidget {
+  final Article article;
+  const NewBadge(this.article, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final age = DateTime.now().difference(article.published);
+    if (age.isNegative || age > const Duration(minutes: 15)) return const SizedBox.shrink();
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(color: urgent, borderRadius: BorderRadius.circular(8)),
+      child: const Text('جديد', style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+    );
+  }
 }
