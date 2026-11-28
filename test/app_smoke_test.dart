@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gaza_now/ads/ads.dart';
+import 'package:gaza_now/notifications/news_alerts.dart';
 import 'package:gaza_now/app_shell.dart';
 import 'package:gaza_now/channel/channel_models.dart';
 import 'package:gaza_now/channel/channel_page.dart';
@@ -65,6 +66,7 @@ class Harness {
 
 Future<Harness> setUpHarness(WidgetTester tester, {int stories = 60}) async {
   AdService.enabled = false;
+  NewsAlerts.enabled = false;
   webViewAvailable = false;
   // A small phone with the largest text size the app allows.
   tester.view.physicalSize = const Size(1080, 2280);
@@ -257,5 +259,24 @@ void main() {
       }
     }
     await tearDownApp(tester);
+  });
+
+  test('new stories are found once, newest first', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    Article story(String id, int minutesAgo) => Article(
+          link: 'https://example.com/$id',
+          title: 'خبر $id عن غزة',
+          summary: '',
+          sourceId: 'aljazeera',
+          published: DateTime.now().subtract(Duration(minutes: minutesAgo)),
+        );
+    final alerts = NewsAlerts.instance;
+    // First check only remembers what is already there.
+    expect(await alerts.notifyNew(prefs, [story('a', 30)]), isEmpty);
+    final fresh = await alerts.notifyNew(prefs, [story('a', 30), story('b', 5), story('c', 1)]);
+    expect(fresh.map((a) => a.link), ['https://example.com/c', 'https://example.com/b']);
+    // Already announced: not again.
+    expect(await alerts.notifyNew(prefs, [story('b', 5), story('c', 1)]), isEmpty);
   });
 }

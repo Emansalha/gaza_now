@@ -10,6 +10,7 @@ import 'ads/ads.dart';
 import 'app_shell.dart';
 import 'channel/channel_repository.dart';
 import 'news/news_repository.dart';
+import 'notifications/news_alerts.dart';
 import 'radio/radio.dart';
 import 'splash_screen.dart';
 import 'theme.dart';
@@ -42,6 +43,8 @@ Future<void> main() async {
   runApp(GazaNowApp(darkMode: darkMode, channel: LocalChannelRepository(prefs), news: news, radio: RadioService(), intro: intro));
   // Ads start after the first frame so they never delay the app opening.
   AdService.instance.init();
+  // Notifications for new stories (background check every ~15 minutes).
+  NewsAlerts.instance.init(prefs);
 }
 
 class GazaNowApp extends StatelessWidget {

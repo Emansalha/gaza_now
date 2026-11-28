@@ -120,7 +120,12 @@ class NewsRepository extends ChangeNotifier {
 
   void _apply(List<Article> fresh, Set<String> failed) {
     if (fresh.isNotEmpty) {
-      final byLink = <String, Article>{for (final a in fresh) a.link: a};
+      // Some outlets send times in the wrong time zone (in the future); they
+      // would stick to the top. Treat them as "just now" so the newest is first.
+      final now = DateTime.now();
+      final byLink = <String, Article>{
+        for (final a in fresh) a.link: a.published.isAfter(now) ? a.copyWith(published: now) : a,
+      };
       // Keep older cached items from sources that failed this time.
       for (final a in _items) {
         if (failed.contains(a.sourceId)) byLink.putIfAbsent(a.link, () => a);

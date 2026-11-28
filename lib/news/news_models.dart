@@ -158,12 +158,12 @@ class Article {
   /// Breaking-style headline (outlets often prefix with "عاجل").
   bool get isBreaking => title.contains('عاجل');
 
-  Article copyWith({String? imageUrl}) => Article(
+  Article copyWith({String? imageUrl, DateTime? published}) => Article(
         link: link,
         title: title,
         summary: summary,
         sourceId: sourceId,
-        published: published,
+        published: published ?? this.published,
         imageUrl: imageUrl ?? this.imageUrl,
         category: category,
         publisher: publisher,

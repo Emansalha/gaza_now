@@ -7,6 +7,7 @@ import 'channel/channel_page.dart';
 import 'channel/channel_repository.dart';
 import 'news/news_models.dart';
 import 'news/news_repository.dart';
+import 'notifications/news_alerts.dart';
 import 'pages/home_page.dart';
 import 'pages/list_pages.dart';
 import 'pages/map_page.dart';
@@ -23,23 +24,92 @@ class AppShell extends StatefulWidget {
   State<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
+class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   static const channelTab = 2;
   int tab = 0;
   int unread = 0;
   late int _lastCount = widget.channel.posts.length;
   StreamSubscription<List<ChannelPost>>? _sub;
 
+  NewsRepository? _news;
+  DateTime? _seenUpdate;
+  Timer? _autoRefresh, _askLater;
+  AppLifecycleState _life = AppLifecycleState.resumed;
+
   @override
   void initState() {
     super.initState();
     _sub = widget.channel.watchPosts().listen(_onPosts);
+    WidgetsBinding.instance.addObserver(this);
+    NewsAlerts.instance.tapped.addListener(_openTapped);
+    // New stories arrive on their own while the app is open.
+    _autoRefresh = Timer.periodic(const Duration(minutes: 5), (_) => _news?.refresh());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _openTapped();
+      _askLater = Timer(const Duration(seconds: 2), NewsAlerts.instance.askPermissionOnce);
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final repo = NewsScope.read(context);
+    if (!identical(repo, _news)) {
+      _news?.removeListener(_onNews);
+      _news = repo..addListener(_onNews);
+      _seenUpdate = repo.lastUpdated;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _life = state;
+    if (state == AppLifecycleState.resumed) _news?.refresh();
   }
 
   @override
   void dispose() {
     _sub?.cancel();
+    _autoRefresh?.cancel();
+    _askLater?.cancel();
+    _news?.removeListener(_onNews);
+    NewsAlerts.instance.tapped.removeListener(_openTapped);
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  /// After every refresh: tell the reader about stories that just arrived.
+  Future<void> _onNews() async {
+    final repo = _news;
+    if (repo == null || repo.loading || repo.lastUpdated == _seenUpdate) return;
+    _seenUpdate = repo.lastUpdated;
+    final open = _life == AppLifecycleState.resumed;
+    final fresh = await NewsAlerts.instance.notifyNew(repo.prefs, repo.all, post: !open);
+    if (!open || fresh.isEmpty || !mounted || !NewsAlerts.instance.on.value) return;
+    final a = fresh.first;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        backgroundColor: urgent,
+        behavior: SnackBarBehavior.floating,
+        duration: const Duration(seconds: 8),
+        content: Text(
+          '${fresh.length > 1 ? '${fresh.length} أخبار جديدة • ' : 'خبر جديد • '}${a.title}',
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+        ),
+        action: SnackBarAction(label: 'اقرأ', textColor: Colors.white, onPressed: () => openArticle(context, a)),
+      ));
+  }
+
+  /// A notification was tapped: open its story.
+  void _openTapped() {
+    final a = NewsAlerts.instance.tapped.value;
+    if (a == null || !mounted) return;
+    NewsAlerts.instance.tapped.value = null;
+    setTab(0);
+    openArticle(context, a);
   }
 
   void _onPosts(List<ChannelPost> posts) {
@@ -216,12 +286,34 @@ class MorePage extends StatelessWidget {
             ),
           ),
           const Divider(height: 1),
+          ValueListenableBuilder<bool>(
+            valueListenable: NewsAlerts.instance.on,
+            builder: (_, on, __) => SwitchListTile(
+              secondary: const Icon(Icons.notifications_active_outlined),
+              title: const Text('إشعارات الأخبار الجديدة'),
+              subtitle: const Text('تنبيه فور وصول خبر جديد'),
+              value: on,
+              activeThumbColor: teal,
+              onChanged: NewsAlerts.instance.setOn,
+            ),
+          ),
+          ValueListenableBuilder<bool>(
+            valueListenable: NewsAlerts.instance.gazaOnly,
+            builder: (_, g, __) => SwitchListTile(
+              secondary: const Icon(Icons.location_on_outlined),
+              title: const Text('إشعارات غزة وفلسطين فقط'),
+              value: g,
+              activeThumbColor: teal,
+              onChanged: NewsAlerts.instance.on.value ? NewsAlerts.instance.setGazaOnly : null,
+            ),
+          ),
+          const Divider(height: 1),
           _Tile(Icons.refresh, 'تحديث الأخبار الآن', repo.lastUpdated == null ? '' : 'آخر تحديث ${timeAgo(repo.lastUpdated!)}',
               repo.refresh),
           const Divider(height: 1),
           _Tile(Icons.privacy_tip_outlined, 'سياسة الخصوصية', 'كيف نتعامل مع بياناتك والإعلانات', () => push(const PrivacyPage())),
           const Divider(height: 1),
-          _Tile(Icons.info_outline, 'حول التطبيق', 'الإصدار 1.7.3', () {
+          _Tile(Icons.info_outline, 'حول التطبيق', 'الإصدار 1.8.0', () {
             showAboutDialog(
               context: context,
               applicationName: 'غزة الآن',
