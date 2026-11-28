@@ -67,6 +67,7 @@ class Harness {
 Future<Harness> setUpHarness(WidgetTester tester, {int stories = 60}) async {
   AdService.enabled = false;
   NewsAlerts.enabled = false;
+  mapTilesAvailable = false;
   webViewAvailable = false;
   // A small phone with the largest text size the app allows.
   tester.view.physicalSize = const Size(1080, 2280);

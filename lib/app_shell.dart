@@ -34,7 +34,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   NewsRepository? _news;
   DateTime? _seenUpdate;
   Timer? _autoRefresh, _askLater;
-  AppLifecycleState _life = AppLifecycleState.resumed;
 
   @override
   void initState() {
@@ -64,7 +63,6 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _life = state;
     if (state == AppLifecycleState.resumed) _news?.refresh();
   }
 
@@ -79,28 +77,13 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     super.dispose();
   }
 
-  /// After every refresh: tell the reader about stories that just arrived.
+  /// After every refresh: a notification (with its short tone) for every
+  /// story that just arrived, whether the app is open or not.
   Future<void> _onNews() async {
     final repo = _news;
     if (repo == null || repo.loading || repo.lastUpdated == _seenUpdate) return;
     _seenUpdate = repo.lastUpdated;
-    final open = _life == AppLifecycleState.resumed;
-    final fresh = await NewsAlerts.instance.notifyNew(repo.prefs, repo.all, post: !open);
-    if (!open || fresh.isEmpty || !mounted || !NewsAlerts.instance.on.value) return;
-    final a = fresh.first;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(
-        backgroundColor: urgent,
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 8),
-        content: Text(
-          '${fresh.length > 1 ? '${fresh.length} أخبار جديدة • ' : 'خبر جديد • '}${a.title}',
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        action: SnackBarAction(label: 'اقرأ', textColor: Colors.white, onPressed: () => openArticle(context, a)),
-      ));
+    await NewsAlerts.instance.notifyNew(repo.prefs, repo.all, post: true);
   }
 
   /// A notification was tapped: open its story.
@@ -134,7 +117,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
   void push(Widget page) => Navigator.push(context, MaterialPageRoute(builder: (_) => page));
   void openLive() => push(LivePage(channel: widget.channel));
-  void openMap() => push(Scaffold(appBar: AppBar(title: const Text('خريطة غزة')), body: const MapPage()));
+  void openMap() => push(const MapPage());
   static const radioTab = 1;
 
   @override
@@ -265,7 +248,7 @@ class MorePage extends StatelessWidget {
           const Divider(height: 1),
           _Tile(Icons.live_tv, 'البث المباشر', 'بث المراسلين والقنوات الإخبارية', onOpenLive),
           const Divider(height: 1),
-          _Tile(Icons.map_outlined, 'خريطة غزة', 'أخبار كل محافظة', onOpenMap),
+          _Tile(Icons.map_outlined, 'خريطة غزة', 'خريطة حقيقية مع البحث وأخبار كل محافظة', onOpenMap),
           const Divider(height: 1),
           _Tile(Icons.campaign_outlined, 'قناة المراسلين', 'اشترك أو انضم كصحفي', onOpenChannel),
         ]),
@@ -327,7 +310,7 @@ class MorePage extends StatelessWidget {
           const Divider(height: 1),
           _Tile(Icons.privacy_tip_outlined, 'سياسة الخصوصية', 'كيف نتعامل مع بياناتك والإعلانات', () => push(const PrivacyPage())),
           const Divider(height: 1),
-          _Tile(Icons.info_outline, 'حول التطبيق', 'الإصدار 1.8.1', () {
+          _Tile(Icons.info_outline, 'حول التطبيق', 'الإصدار 1.9.0', () {
             showAboutDialog(
               context: context,
               applicationName: 'غزة الآن',
