@@ -307,13 +307,27 @@ class MorePage extends StatelessWidget {
               onChanged: NewsAlerts.instance.on.value ? NewsAlerts.instance.setGazaOnly : null,
             ),
           ),
+          _Tile(Icons.notification_add_outlined, 'إرسال إشعار تجريبي', 'يرسل آخر خبر كإشعار الآن', () async {
+            final messenger = ScaffoldMessenger.of(context);
+            final news = repo.all;
+            if (news.isEmpty) {
+              messenger.showSnackBar(const SnackBar(content: Text('لا توجد أخبار بعد، حدّث الأخبار أولاً')));
+              return;
+            }
+            final ok = await NewsAlerts.instance.sendTest(news.first);
+            messenger.showSnackBar(SnackBar(
+              content: Text(ok
+                  ? 'تم إرسال الإشعار، اسحب شريط الإشعارات للأسفل'
+                  : 'الإشعارات مقفلة: افتح إعدادات الجوال ← التطبيقات ← غزة الآن ← الإشعارات وفعّلها'),
+            ));
+          }),
           const Divider(height: 1),
           _Tile(Icons.refresh, 'تحديث الأخبار الآن', repo.lastUpdated == null ? '' : 'آخر تحديث ${timeAgo(repo.lastUpdated!)}',
               repo.refresh),
           const Divider(height: 1),
           _Tile(Icons.privacy_tip_outlined, 'سياسة الخصوصية', 'كيف نتعامل مع بياناتك والإعلانات', () => push(const PrivacyPage())),
           const Divider(height: 1),
-          _Tile(Icons.info_outline, 'حول التطبيق', 'الإصدار 1.8.0', () {
+          _Tile(Icons.info_outline, 'حول التطبيق', 'الإصدار 1.8.1', () {
             showAboutDialog(
               context: context,
               applicationName: 'غزة الآن',

@@ -119,6 +119,18 @@ class NewsAlerts {
     } catch (_) {}
   }
 
+  /// Sends [a] as a notification right now (button in "More").
+  /// Returns false when notifications are blocked for the app.
+  Future<bool> sendTest(Article a) async {
+    if (!supported) return false;
+    await _initPlugin();
+    await _requestPermission();
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    if (!(await android?.areNotificationsEnabled() ?? true)) return false;
+    await _post([a]);
+    return true;
+  }
+
   void setGazaOnly(bool v) {
     gazaOnly.value = v;
     _prefs?.setBool(kGazaOnly, v);
