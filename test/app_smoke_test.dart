@@ -67,6 +67,7 @@ class Harness {
 Future<Harness> setUpHarness(WidgetTester tester, {int stories = 60}) async {
   AdService.enabled = false;
   NewsAlerts.enabled = false;
+  NewsAlerts.banners = false;
   mapTilesAvailable = false;
   webViewAvailable = false;
   // A small phone with the largest text size the app allows.
@@ -279,5 +280,35 @@ void main() {
     expect(fresh.map((a) => a.link), ['https://example.com/c', 'https://example.com/b']);
     // Already announced: not again.
     expect(await alerts.notifyNew(prefs, [story('b', 5), story('c', 1)]), isEmpty);
+  });
+
+  testWidgets('a new story pops up inside the app by itself', (tester) async {
+    final h = await setUpHarness(tester, stories: 8);
+    NewsAlerts.banners = true;
+    addTearDown(() => NewsAlerts.banners = false);
+    await tester.pumpWidget(h.wrap(AppShell(darkMode: ValueNotifier(false), channel: h.channel)));
+    await tester.pump(const Duration(seconds: 1));
+    // First launch: the latest story is announced right away.
+    expect(find.text('خبر جديد الآن'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 11)); // closes by itself
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('خبر جديد الآن'), findsNothing);
+
+    // A story arrives while the app is open.
+    final fresh = Article(
+      link: 'https://example.com/just-now',
+      title: 'خبر عاجل وصل للتو من خانيونس',
+      summary: '',
+      sourceId: 'safa',
+      published: DateTime.now(),
+    );
+    h.news.debugSetItems([fresh, ...h.news.all]);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('خبر جديد الآن'), findsOneWidget);
+    expect(find.text('خبر عاجل وصل للتو من خانيونس'), findsWidgets);
+    expect(find.text('اقرأ الخبر'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.pump(const Duration(seconds: 12));
   });
 }

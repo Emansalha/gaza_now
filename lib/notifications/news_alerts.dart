@@ -44,6 +44,9 @@ class NewsAlerts {
   /// Turned off in widget tests.
   static bool enabled = true;
 
+  /// In-app pop-ups (off in most widget tests so they don't cover buttons).
+  static bool banners = true;
+
   static const kOn = 'alerts_on_v1';
   static const kGazaOnly = 'alerts_gaza_only_v1';
   static const kSeen = 'alerts_seen_v1';
@@ -200,7 +203,7 @@ class NewsAlerts {
       await prefs.setStringList(kSeen, sorted.take(600).map((a) => a.link).toList());
       final first = sorted.where((a) => now.difference(a.published) < const Duration(hours: 6)).take(1).toList();
       if (first.isEmpty || !(prefs.getBool(kOn) ?? true)) return const [];
-      if (post && supported) await _post(first, quiet: quiet);
+      if (post && supported) await _safePost(first, quiet: quiet);
       return first;
     }
     final seen = seenList.toSet();
@@ -214,7 +217,7 @@ class NewsAlerts {
     final gaza = prefs.getBool(kGazaOnly) ?? true;
     final wanted = gaza ? fresh.where((a) => a.isGaza).toList() : fresh;
     if (wanted.isEmpty || !onSetting) return wanted;
-    if (post && supported) await _post(wanted, quiet: quiet);
+    if (post && supported) await _safePost(wanted, quiet: quiet);
     return wanted;
   }
 
@@ -252,6 +255,20 @@ class NewsAlerts {
         showWhen: true,
         styleInformation: style,
       );
+
+  /// Posts stories already found by [notifyNew].
+  Future<void> postNow(List<Article> stories, {bool quiet = false}) async {
+    if (supported && stories.isNotEmpty) await _safePost(stories, quiet: quiet);
+  }
+
+  /// Posting must never stop the in-app pop-up or the background check.
+  Future<void> _safePost(List<Article> stories, {bool quiet = false}) async {
+    try {
+      await _post(stories, quiet: quiet);
+    } catch (e) {
+      debugPrint('GazaNow ALERTS: could not post notification: $e');
+    }
+  }
 
   Future<void> _post(List<Article> stories, {bool quiet = false}) async {
     await _initPlugin();

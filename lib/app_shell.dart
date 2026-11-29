@@ -100,10 +100,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     final open = _life == AppLifecycleState.resumed;
     // Open: our own banner + tone (always visible); the shade copy stays quiet.
     // In the background: a normal Android notification with the tone.
-    final fresh = await NewsAlerts.instance.notifyNew(repo.prefs, repo.all, post: true, quiet: open);
-    if (open && fresh.isNotEmpty && mounted && NewsAlerts.instance.on.value) {
-      showNewsBanner(context, fresh.first, count: fresh.length);
-    }
+    final fresh = await NewsAlerts.instance.notifyNew(repo.prefs, repo.all);
+    if (fresh.isEmpty || !NewsAlerts.instance.on.value) return;
+    // The in-app pop-up first, so nothing can stop it.
+    if (open && mounted && NewsAlerts.banners) showNewsBanner(context, fresh.first, count: fresh.length);
+    await NewsAlerts.instance.postNow(fresh, quiet: open);
   }
 
   /// A notification was tapped: open its story.
@@ -335,7 +336,7 @@ class MorePage extends StatelessWidget {
           const Divider(height: 1),
           _Tile(Icons.privacy_tip_outlined, 'سياسة الخصوصية', 'كيف نتعامل مع بياناتك والإعلانات', () => push(const PrivacyPage())),
           const Divider(height: 1),
-          _Tile(Icons.info_outline, 'حول التطبيق', 'الإصدار 2.0.0', () {
+          _Tile(Icons.info_outline, 'حول التطبيق', 'الإصدار 2.0.1', () {
             showAboutDialog(
               context: context,
               applicationName: 'غزة الآن',

@@ -144,6 +144,7 @@ class NewsRepository extends ChangeNotifier {
   @visibleForTesting
   void debugSetItems(List<Article> items) {
     _items = [...items]..sort((a, b) => b.published.compareTo(a.published));
+    lastUpdated = DateTime.now();
     notifyListeners();
   }
 

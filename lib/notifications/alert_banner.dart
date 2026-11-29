@@ -64,7 +64,7 @@ class _BannerState extends State<_Banner> with SingleTickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
-    _hide = Timer(const Duration(seconds: 7), _dismiss);
+    _hide = Timer(const Duration(seconds: 10), _dismiss);
   }
 
   Future<void> _dismiss() async {
@@ -105,28 +105,46 @@ class _BannerState extends State<_Banner> with SingleTickerProviderStateMixin {
               onTap: widget.onOpen,
               child: Container(
                 decoration: const BoxDecoration(border: BorderDirectional(start: BorderSide(color: urgent, width: 5))),
-                padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-                child: Row(children: [
-                  const CircleAvatar(
-                    radius: 18,
-                    backgroundColor: urgent,
-                    child: Icon(Icons.notifications_active, color: Colors.white, size: 20),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-                      Text(
-                        widget.count > 1 ? '${widget.count} أخبار جديدة • ${a.sourceName}' : 'خبر جديد • ${a.sourceName}',
-                        style: const TextStyle(color: urgent, fontWeight: FontWeight.w800, fontSize: 12),
+                padding: const EdgeInsets.fromLTRB(12, 10, 8, 8),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  Row(children: [
+                    const Icon(Icons.notifications_active, color: urgent, size: 18),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        widget.count > 1 ? '${widget.count} أخبار جديدة الآن' : 'خبر جديد الآن',
+                        style: const TextStyle(color: urgent, fontWeight: FontWeight.w900, fontSize: 13),
                       ),
-                      const SizedBox(height: 2),
-                      Text(a.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700, height: 1.3)),
-                    ]),
+                    ),
+                    InkResponse(onTap: _dismiss, radius: 18, child: const Icon(Icons.close, size: 18)),
+                  ]),
+                  const SizedBox(height: 8),
+                  Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    NewsImage(article: a, width: 78, height: 70, radius: BorderRadius.circular(12)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Text(a.title,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, height: 1.35)),
+                        const SizedBox(height: 4),
+                        Text('${a.sourceName} • ${timeAgo(a.published)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.grey, fontSize: 12)),
+                      ]),
+                    ),
+                  ]),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton.icon(
+                      onPressed: widget.onOpen,
+                      style: TextButton.styleFrom(foregroundColor: urgent, visualDensity: VisualDensity.compact),
+                      icon: const Icon(Icons.article_outlined, size: 18),
+                      label: const Text('اقرأ الخبر', style: TextStyle(fontWeight: FontWeight.w800)),
+                    ),
                   ),
-                  IconButton(icon: const Icon(Icons.close, size: 18), onPressed: _dismiss, tooltip: 'إغلاق'),
                 ]),
               ),
             ),
