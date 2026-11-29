@@ -294,6 +294,13 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     expect(find.text('خبر جديد الآن'), findsNothing);
 
+    // Opening again (seen stories only): the latest story still pops up once.
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(h.wrap(AppShell(darkMode: ValueNotifier(false), channel: h.channel)));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('آخر خبر'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 12));
+
     // A story arrives while the app is open.
     final fresh = Article(
       link: 'https://example.com/just-now',

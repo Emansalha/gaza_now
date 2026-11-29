@@ -36,6 +36,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
   DateTime? _seenUpdate;
   Timer? _autoRefresh, _askLater;
   AppLifecycleState _life = AppLifecycleState.resumed;
+  bool _launchShown = false;
 
   @override
   void initState() {
@@ -101,7 +102,17 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     // Open: our own banner + tone (always visible); the shade copy stays quiet.
     // In the background: a normal Android notification with the tone.
     final fresh = await NewsAlerts.instance.notifyNew(repo.prefs, repo.all);
-    if (fresh.isEmpty || !NewsAlerts.instance.on.value) return;
+    if (!NewsAlerts.instance.on.value) return;
+    if (fresh.isEmpty) {
+      // Every time the app opens: pop up the latest Gaza story once.
+      if (!_launchShown && open && mounted && NewsAlerts.banners && repo.all.isNotEmpty) {
+        _launchShown = true;
+        final latest = repo.all.firstWhere((a) => a.isGaza, orElse: () => repo.all.first);
+        showNewsBanner(context, latest, label: 'آخر خبر');
+      }
+      return;
+    }
+    _launchShown = true;
     // The in-app pop-up first, so nothing can stop it.
     if (open && mounted && NewsAlerts.banners) showNewsBanner(context, fresh.first, count: fresh.length);
     await NewsAlerts.instance.postNow(fresh, quiet: open);
@@ -336,7 +347,7 @@ class MorePage extends StatelessWidget {
           const Divider(height: 1),
           _Tile(Icons.privacy_tip_outlined, 'سياسة الخصوصية', 'كيف نتعامل مع بياناتك والإعلانات', () => push(const PrivacyPage())),
           const Divider(height: 1),
-          _Tile(Icons.info_outline, 'حول التطبيق', 'الإصدار 2.0.1', () {
+          _Tile(Icons.info_outline, 'حول التطبيق', 'الإصدار 2.0.2', () {
             showAboutDialog(
               context: context,
               applicationName: 'غزة الآن',

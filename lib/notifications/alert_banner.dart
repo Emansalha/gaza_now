@@ -13,7 +13,7 @@ AudioPlayer? _player;
 
 /// Drops an alert banner from the top of the screen, over every page, with
 /// the short news tone. Used for stories that arrive while the app is open.
-void showNewsBanner(BuildContext context, Article a, {int count = 1}) {
+void showNewsBanner(BuildContext context, Article a, {int count = 1, String? label}) {
   final overlay = Navigator.maybeOf(context, rootNavigator: true)?.overlay;
   if (overlay == null) return;
   _current?.remove();
@@ -27,6 +27,7 @@ void showNewsBanner(BuildContext context, Article a, {int count = 1}) {
     builder: (ctx) => _Banner(
       article: a,
       count: count,
+      label: label,
       onClose: close,
       onOpen: () {
         close();
@@ -51,8 +52,9 @@ Future<void> _ring() async {
 class _Banner extends StatefulWidget {
   final Article article;
   final int count;
+  final String? label;
   final VoidCallback onClose, onOpen;
-  const _Banner({required this.article, required this.count, required this.onClose, required this.onOpen});
+  const _Banner({required this.article, required this.count, this.label, required this.onClose, required this.onOpen});
   @override
   State<_Banner> createState() => _BannerState();
 }
@@ -112,7 +114,7 @@ class _BannerState extends State<_Banner> with SingleTickerProviderStateMixin {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        widget.count > 1 ? '${widget.count} أخبار جديدة الآن' : 'خبر جديد الآن',
+                        widget.label ?? (widget.count > 1 ? '${widget.count} أخبار جديدة الآن' : 'خبر جديد الآن'),
                         style: const TextStyle(color: urgent, fontWeight: FontWeight.w900, fontSize: 13),
                       ),
                     ),
